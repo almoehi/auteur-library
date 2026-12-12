@@ -67,3 +67,4 @@ Repeat for each entity the old policy was attached to (from Step 1).
 - Calling `create_policy` before `delete_policy` → duplicate key error
 - Calling `delete_policy` before `unassign_policy` → "policy still assigned" error
 - Forgetting to reassign after recreation → policy exists but evaluates nothing
+- Tool results starting with `error:` are failures: report them to the user and never claim the step succeeded
