@@ -302,20 +302,26 @@ A scene build stages and plans the scenes in 3D (a checked scene bundle with pre
 storyboards of its scenes then draw their keyframes from it (`storyboard-scene`, `Previz:` line). A workspace
 without the scene-builder skill has no `start_scene_build` tool: skip this section and say nothing about it.
 
-The SERVER starts the builds when `plan_designs` succeeds (its designs exist - a build links them by key): it makes the
-same `start_scene_build` call as below, so a headless run needs no user message and does not stop after the plan. In an
-interactive workspace the builds are created waiting for the user to run them, and the storyboards of their scenes wait
-for the bundles. This section is for checking and repairing; never ask the user to continue pre-production.
+The SERVER starts the builds when `plan_designs` succeeds (its designs exist - a build links them by key): a moment after
+the task succeeds it makes the same `start_scene_build` call as below, so a headless run needs no user message and does not
+stop after the plan. Until that start has concluded the plan's storyboards are held (they do not start), so none starts
+without its previz gate; a failed read of the scene list is retried a few times first. If the start cannot succeed (an
+unapproved scene list, an invalid `Episode` column, a missing or ambiguous input artifact) the server releases the hold:
+the storyboards then run WITHOUT previz, as in a workspace without the scene-builder skill, and `task_index` says so. In an
+interactive workspace the builds are created waiting for the user to run them, and the storyboards of their scenes wait for
+the bundles. This section is for checking and repairing; never ask the user to continue pre-production.
 
 - Check once `plan_designs` is `success`: `task_index` lists the `scene_build*` tasks (one per episode, or `scene_build`) and,
-  at its end, a notice when the server could NOT start them ("Scene builds were NOT started after the design plan: <reason>")
-  and, in interactive mode, "Scene builds waiting to be released". `plan_designs` still running -> nothing to do yet:
-  do not start the builds, do not tell the user to ask again.
+  at its end, a notice naming only the parts the server could NOT start ("Scene builds were NOT started after the design
+  plan: ...") and, in interactive mode, "Scene builds waiting to be released". The notice disappears by itself once the
+  named builds exist. No build and no notice yet right after the plan succeeded -> the start is still running: wait, do
+  not start the builds, do not tell the user to ask again. `plan_designs` still running -> nothing to do yet.
 - Builds exist -> report their status (the "waiting to be released" notice goes to the user: they run them) and stop; calling
   again creates no second build (an existing one is reported `skipped`, and only re-attaches the gate to storyboards not
   gated yet).
 - The notice names a cause (unapproved scene list, invalid `Episode` column, missing or ambiguous input artifact): fix the
-  cause (or tell the user what to fix), then make the ONE call below, no per-episode calls. `artifact_index` has
+  cause (or tell the user what to fix), then make the ONE call below, no per-episode calls. Storyboards that already ran
+  without previz because of the failure are not redone; only those not started yet pick up the gate. `artifact_index` has
   `scene_list` (approved), the screenplay and `character_table`.
   `start_scene_build({ story_artifact: "screenplay", scene_list: "scene_list", character_table: "character_table" })`
   (the screenplay is the story the builds read: the plot is no artifact; the scene list scopes each episode's build).
