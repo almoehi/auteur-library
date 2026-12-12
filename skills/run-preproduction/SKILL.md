@@ -305,8 +305,8 @@ without the scene-builder skill has no `start_scene_build` tool: skip this secti
 - Preflight: `task_index` shows `plan_designs` with status `success` (its designs exist - the build links them by key,
   so it must not start earlier; `plan_designs` still running -> tell the user "scene builds start once the design plan
   is done - ask me to continue pre-production then" and stop). `artifact_index` has `scene_list` (approved), `screenplay`,
-  `character_table`. A `scene_build*` task already exists for every episode -> report its status and stop (the call
-  below is idempotent: an existing build is reported `skipped`).
+  `character_table`. A `scene_build*` task already exists for every episode -> report its status and stop (calling again creates
+  no second build: an existing one is reported `skipped`, and only re-attaches the gate to storyboards not gated yet).
 - ONE call, no per-episode calls:
   `start_scene_build({ story_artifact: "screenplay", scene_list: "scene_list", character_table: "character_table" })`
   (the screenplay is the story the builds read: the plot is no artifact; the scene list scopes each episode's build).
@@ -317,6 +317,13 @@ without the scene-builder skill has no `start_scene_build` tool: skip this secti
   some episodes. Never pass `prev_bundle` for a fresh production.
 - An `error:` result: nothing was created for that call; read the text, fix the named argument and call again once. Report
   a refusal to the user, never retry an identical call.
+- An error on one episode stops the call there (later episodes are not started without their predecessor's bundle): fix the
+  named cause and call again; the episodes already built are `skipped`.
+- A build that FAILED leaves its storyboards (and the later episodes) waiting for a bundle that never comes: `task_index` lists
+  them under "Blocked by failed scene build". Either re-run the failed build (`reset_task` it, then the waiting tasks
+  start by themselves once its bundle is approved) or - when the user wants the storyboards without that previz - detach a
+  storyboard with `modify_task({ task_id: "<storyboard key>", release_artifacts: ["<bundle key>"] })`, naming the bundle `task_index`
+  gives. Tell the user which of the two you did; never detach without asking.
 - A build asks the person questions in the task chat when the source is contradictory; a headless workspace fails the build
   with the question as its reason (the user answers and re-runs it). Never answer a build's question yourself.
 - Reply in at most 3 short lines: the builds created (`task://<id>`), the storyboards that wait for each, anything skipped
