@@ -85,10 +85,10 @@ allowed values, how things are addressed and one complete example. Do not learn 
    fix exactly what it names and call `build_bundle` again. It is the DELIVERY step: `task_complete` is refused
    until a build has succeeded from the current documents, so `build_bundle` always comes before `task_complete`.
 
-Tools: `read_document`, `write_document`, `edit_document` (`ops` is a JSON array of op objects, never a string; ops `set` / `remove` at a path whose array steps
+Tools: `read_document`, `write_document`, `edit_document` (`ops` is a JSON array, never a string; ops `set` / `remove` at a path whose array steps
 address entries by id, e.g. `scenes[id=a].beats[id=b].action`; each op is exactly `{op:"set",path,value}` or `{op:"remove",path}`, never old/new strings; `write_document`'s `document` is the JSON object itself, not a double-encoded string), `rename_id`, `lint_world`, `render_plan`, `layout_report`, `lint_staging`,
 `spatial_report`, `lint_coverage`, `derive_coverage`, `render_previz`, `describe_catalog`, `describe_document`, `raise_question`, `list_questions`,
-`record_answer`, `close_question`, `import_entry_state`, `build_bundle` (the delivery step: call it before `task_complete`, and when it refuses, fix the named findings and call it again). Use `edit_document` for small changes; rewrite a whole
+`record_answer`, `close_question`, `import_entry_state`, `build_bundle` (before `task_complete`). Use `edit_document` for small changes; rewrite a whole
 document only when its structure changes.
 
 ### Keep ids stable
