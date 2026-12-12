@@ -62,7 +62,7 @@ allowed values, how things are addressed and one complete example. Do not learn 
    with offset x from a + W/2 to b - W/2 when its depth fits the run's `clear out`), every keep-clear zone in front of a door or passage, which slots a person reaches
    and a floor map. Call it after the first world write and whenever `lint_world` reports a space error
    (overlap, outside-place, opening-blocked, no-walk-path), then place or move each object by the numbers it
-   gives - one coordinate nudged per round is the slow path.
+   gives - never nudge one coordinate per round.
 5. **Staging** - `write_document("staging", ...)`: where every person and prop stands or moves per beat.
    Check with `lint_staging` and `spatial_report`.
 6. **Camera** - `derive_coverage` proposes a STARTING coverage from the staging (one shot per beat's attention, wide
@@ -85,10 +85,24 @@ allowed values, how things are addressed and one complete example. Do not learn 
    fix exactly what it names.
 
 Tools: `read_document`, `write_document`, `edit_document` (ops `set` / `remove` at a path whose array steps
-address entries by id, e.g. `scenes[id=a].beats[id=b].action`), `lint_world`, `render_plan`, `layout_report`, `lint_staging`,
+address entries by id, e.g. `scenes[id=a].beats[id=b].action`; each op is exactly `{op:"set",path,value}` or `{op:"remove",path}`, never old/new strings; `write_document`'s `document` is the JSON object itself, not a double-encoded string), `rename_id`, `lint_world`, `render_plan`, `layout_report`, `lint_staging`,
 `spatial_report`, `lint_coverage`, `derive_coverage`, `render_previz`, `describe_catalog`, `describe_document`, `raise_question`, `list_questions`,
 `record_answer`, `close_question`, `import_entry_state`, `build_bundle`. Use `edit_document` for small changes; rewrite a whole
 document only when its structure changes.
+
+### Keep ids stable
+
+Cast, scene, beat and place / object / zone ids are the keys the other documents (and your own later edits) refer to.
+
+- Change a document with `edit_document` paths. When a whole-document write is unavoidable, copy every existing id
+  unchanged; only add new ones.
+- Do not rename an id by rewriting it. `rename_id` (`kind`, `from`, `to`; `from` of a beat is `<scene>/<beat>`, `to` is always the bare new id - for a beat without the scene prefix) renames the
+  declaration and every reference in all stored documents at once.
+- A write that drops an id another document still references is refused and stores nothing: the answer names the
+  dropped ids and the referencing paths and ends with the complete `allow_drop` list to copy (deleting a scene lists the scene and its beats). To remove something on purpose, first remove its references (staging beats,
+  coverage shots, ...), or pass `allow_drop` with its label (`cast:<id>`, `scene:<id>`, `beat:<scene>/<beat>`,
+  `world:<id>`).
+- After a refusal re-read the stored document (`read_document`) and address entries by the ids it holds.
 
 ## Ask or decide
 
@@ -106,11 +120,17 @@ Rules:
   and record an `assumption` question naming the chosen class; the person may override it. Leave every OPTIONAL
   field (an exact `age`, `height_m`, `build`, handedness, ...) out unless the source states it: an invented exact
   value is a decision too, and every decision you write into a document is listed as an assumption.
-- When the same layout error survives repeated edits, or the source's stated facts cannot all fit (e.g. stated
-  dimensions versus the furniture it names; `layout_report` shows it: the free runs and walkable floor left are
-  smaller than what still has to be placed), stop editing: raise an `infeasible` question with 2-3 concrete
-  options and follow the blocking-question rules below. Never change a size or fact the source states just to
-  make the lint pass.
+- **A finding names a symptom, not the cause.** A position or walk finding at beat N (no walk path, stands inside
+  an object, bodies too far apart) usually comes from where an EARLIER beat left the person or object. Do not
+  fix it at beat N by changing the value it reports. Find the beat that set the position (read the earlier beats
+  of that person) and change that; call `layout_report` / `spatial_report` first and use its numbers.
+- **Never scan a number** (an offset, a target, a position moved by a fixed step per round). After 2 failed tries
+  on the same finding code and path/object, stop editing and inspect (`layout_report`, `spatial_report`, the
+  referencing beat), then change the SOURCE of the problem, not the reported value. If the same finding still
+  survives, or the source's stated facts cannot all fit (e.g. stated dimensions versus the furniture it names;
+  `layout_report`: free runs and walkable floor smaller than what has to be placed), raise an `infeasible`
+  question with 2-3 concrete options and follow the blocking-question rules below. Never change a size or fact
+  the source states just to make the lint pass.
 - One question per real ambiguity; never ask what the source already answers or what a default covers.
 - A blocking question stops the build; do not guess an answer meanwhile. Before the person is in the chat, call
   `task_failed(reason)` with the question text as the reason: in an interactive workspace the task then opens
@@ -154,6 +174,35 @@ editing documents to make it pass. Call `task_failed(reason)` with the tool's er
 A build with a previous bundle keeps every established place, person, prop and look identical unless the
 new source changes it; a change is an explicit edit plus an `assumption` question naming what changed and why.
 The first beat of the new episode must lint with zero errors against the carried-over staging.
+
+## Body posture follows the action
+
+The previz draws every person in the body posture the staging gives them, and the storyboard takes its framing
+(height in frame, silhouette) from those depth stills. A person left `stand` while the beat has them low, on the
+ground, in water or on a surface is drawn standing and the framing is wrong. For every beat, read what each
+person's body is doing in the beat's action and stage THAT posture - at the start (`stances[].posture`) and, when the
+beat changes it, at the end (`transfers[].posture`, or a verb that implies it):
+
+| the body is ... | posture |
+|---|---|
+| upright on its feet | `{ base: "stand" }` (also `lean`, `hang` for arms overhead) |
+| seated, on a seat or the ground | `{ base: "sit" }` (+ `support` on a seat slot) |
+| on its knees, upright | `{ base: "kneel" }` |
+| low on its feet, torso forward (creeping, ducking, searching) | `{ base: "crouch" }` |
+| on hands and knees (crawling, scrubbing, searching low) | `{ base: "all-fours" }`; a move with it uses the verb `crawl` |
+| flat on its back | `{ base: "lie", orientation: "supine" }` (or `lie-down`) |
+| flat on its front | `{ base: "lie", orientation: "prone" }` |
+| swimming or floating at a water surface | `{ base: "float" }` (face down, arms forward; `orientation: "supine"` on the back); a move uses the verb `swim` |
+
+A person who moves while crawling, crouching, swimming or lying prone keeps that posture along the path, so give the
+move the matching verb (`crawl`, `swim`) or, for a crouched walk, an end `posture`; the move's verb decides how the path is
+travelled. A person who is on all fours, crouched, seated or kneeling and then walks or runs gets up first: use a
+`walk` / `run` transfer with no low end posture, and they travel the path standing. A `float` is a swimmer face down;
+for someone treading water or standing in it use `{ base: "float", orientation: "upright" }` (drawn standing). The
+side lie and inverted bodies have no figure pose: pick the nearest and expect a listed default. The camera and the
+`size-mismatch` check read the posture, so after changing it re-run `derive_coverage` / `lint_coverage` - a low body
+needs a lower camera or a wider size than a standing one. Decide the posture from the action text of the beat, not from
+the person's usual stance, and re-check it for every beat of a changing action.
 
 ## Pre-completion audit
 
