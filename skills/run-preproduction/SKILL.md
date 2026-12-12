@@ -314,8 +314,10 @@ the bundles. This section is for checking and repairing; never ask the user to c
 - Check once `plan_designs` is `success`: `task_index` lists the `scene_build*` tasks (one per episode, or `scene_build`) and,
   at its end, a notice naming only the parts the server could NOT start ("Scene builds were NOT started after the design
   plan: ...") and, in interactive mode, "Scene builds waiting to be released". The notice disappears by itself once the
-  named builds exist. No build and no notice yet right after the plan succeeded -> the start is still running: wait, do
-  not start the builds, do not tell the user to ask again. `plan_designs` still running -> nothing to do yet.
+  named builds exist. No build and no notice right after the plan succeeded -> the start is still running (`task_index`
+  says "still pending"): give it a short while (a lost start is re-scheduled by the server within a few minutes); if no
+  `scene_build*` task has appeared after that, make the ONE call below - it also ends the hold. Never wait indefinitely and
+  never tell the user to ask again. `plan_designs` still running -> nothing to do yet.
 - Builds exist -> report their status (the "waiting to be released" notice goes to the user: they run them) and stop; calling
   again creates no second build (an existing one is reported `skipped`, and only re-attaches the gate to storyboards not
   gated yet).
