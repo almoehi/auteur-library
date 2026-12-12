@@ -5,7 +5,9 @@ description: >
   "run pre-production", "prepare the production", "set up screenplay, cast and designs",
   "get everything ready before we shoot", "start from the plot and create the designs".
   Schedules the chain screenplay -> character table -> scene list -> design planning, so
-  characters, outfits, locations and one storyboard per scene end up as design-studio designs.
+  characters, outfits, locations and one storyboard per scene end up as design-studio designs;
+  once the designs exist (also on "continue pre-production" / "build the scenes"), starts the
+  scene builds (one per episode) that the storyboards of their scenes wait for.
   Do NOT invoke for shooting or rendering video clips, creating a single
   character/outfit/location/storyboard design, or editing an existing screenplay, cast list or
   scene list.
@@ -14,10 +16,15 @@ agentType: workspace
 
 # Run Pre-production
 
-Coordinator skill: creates four chained tasks. It writes no content; workers do. `plan_designs`
-runs the worker skill `plan-designs`.
+Coordinator skill: creates four chained tasks (sections 1-5), then - once their designs exist - the
+scene builds (section 6). It writes no content; workers do. `plan_designs` runs the worker skill
+`plan-designs`.
 
-Chain: `write_screenplay` -> `character_table` -> `create_scenes` -> `plan_designs`.
+Chain: `write_screenplay` -> `character_table` -> `create_scenes` -> `plan_designs`; then `scene_build_ep<n>` (one
+per episode, or one `scene_build`) -> the storyboards of its scenes (section 6).
+
+Called again after the chain exists (the user says "continue pre-production", "build the scenes", or asks again):
+section 1's idempotency report, then section 6 when `plan_designs` is done.
 
 ## 1. Preflight
 
@@ -27,8 +34,8 @@ Chain: `write_screenplay` -> `character_table` -> `create_scenes` -> `plan_desig
 - Setting = `{workspace.story.setting}` (WHEN / WHERE: era, place, technology level) and style = `{workspace.story.style}` (HOW the film looks) are GIVEN facts of the workspace - read them from the Workspace facts below, never infer them from the plot. Wardrobe, props, devices, architecture and places of every task you create follow the setting; designs and takes follow the style ("Setting is kept" / "Medium / style is kept" in `workflow-calling-conventions`). Empty = none stated: take the era from the plot only then.
 - Call `task_index`, `artifact_index`, `policy_index`, `available_agents`.
 - Idempotency: skip every task / artifact that already exists and is live (not failed / cancelled).
-  All four exist -> report their statuses and stop. Only a tail missing -> create just the tail
-  (reference existing tasks / artifacts in `requires_*`).
+  All four exist -> report their statuses, then continue with section 6 (nothing else to create). Only a tail
+  missing -> create just the tail (reference existing tasks / artifacts in `requires_*`).
 - No suitable agent for a role -> name the missing role and stop.
 
 ## 2. Checks
@@ -287,8 +294,43 @@ If `plan_designs` ended (or was stopped) with designs of its plan missing, call 
   > Checks: <task id>: <checks from its create_task result>; ... (one entry per created task).
   > Skipped (already existed): task://<id>, ... (only if any).
   > Designs and storyboards appear in the Pre-production tab once plan-designs finishes.
+  > (only when `start_scene_build` is among your tools) Scene builds (staging, camera, previz for the storyboards) start once the design plan is done: ask me to continue pre-production then.
+
+## 6. Scene builds (only when `start_scene_build` is among your tools)
+
+A scene build stages and plans the scenes in 3D (a checked scene bundle with previz stills and clips); the
+storyboards of its scenes then draw their keyframes from it (`storyboard-scene`, `Previz:` line). A workspace
+without the scene-builder skill has no `start_scene_build` tool: skip this section and say nothing about it.
+
+- Preflight: `task_index` shows `plan_designs` with status `success` (its designs exist - the build links them by key,
+  so it must not start earlier; `plan_designs` still running -> tell the user "scene builds start once the design plan
+  is done - ask me to continue pre-production then" and stop). `artifact_index` has `scene_list` (approved), `screenplay`,
+  `character_table`. A `scene_build*` task already exists for every episode -> report its status and stop (calling again creates
+  no second build: an existing one is reported `skipped`, and only re-attaches the gate to storyboards not gated yet).
+- ONE call, no per-episode calls:
+  `start_scene_build({ story_artifact: "screenplay", scene_list: "scene_list", character_table: "character_table" })`
+  (the screenplay is the story the builds read: the plot is no artifact; the scene list scopes each episode's build).
+  The server reads the scene list: with an `Episode` column it creates one build per episode (`scene_build_ep<n>`, in
+  order, each carrying the previous episode's bundle over), without one a single whole-story build (`scene_build`). The
+  storyboards of the build's scenes that have not started wait for its bundle (the result lists them, and any it could
+  not gate because they had already started). Pass `episodes: [<n>, ...]` only when the user narrows the production to
+  some episodes. Never pass `prev_bundle` for a fresh production.
+- An `error:` result: nothing was created for that call; read the text, fix the named argument and call again once. Report
+  a refusal to the user, never retry an identical call.
+- An error on one episode stops the call there (later episodes are not started without their predecessor's bundle): fix the
+  named cause and call again; the episodes already built are `skipped`.
+- A build that FAILED leaves its storyboards (and the later episodes) waiting for a bundle that never comes: `task_index` lists
+  them under "Blocked by failed scene build". Either re-run the failed build (`reset_task` it, then the waiting tasks
+  start by themselves once its bundle is approved) or - when the user wants the storyboards without that previz - detach a
+  storyboard with `modify_task({ task_id: "<storyboard key>", release_artifacts: ["<bundle key>"] })`, naming the bundle `task_index`
+  gives. Tell the user which of the two you did; never detach without asking.
+- A build asks the person questions in the task chat when the source is contradictory; a headless workspace fails the build
+  with the question as its reason (the user answers and re-runs it). Never answer a build's question yourself.
+- Reply in at most 3 short lines: the builds created (`task://<id>`), the storyboards that wait for each, anything skipped
+  or refused.
 
 ## Never
 
 - Read artifacts or run `create_design` / `create_designs_from_plan` yourself, except the repair in 4e.
+- Start scene builds before `plan_designs` is done, or one `start_scene_build` call per episode.
 - Create a task out of order, duplicate an existing one, or paraphrase a worker prompt.
