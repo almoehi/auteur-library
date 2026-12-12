@@ -294,7 +294,7 @@ If `plan_designs` ended (or was stopped) with designs of its plan missing, call 
   > Checks: <task id>: <checks from its create_task result>; ... (one entry per created task).
   > Skipped (already existed): task://<id>, ... (only if any).
   > Designs and storyboards appear in the Pre-production tab once plan-designs finishes.
-  > (only when `start_scene_build` is among your tools) Scene builds (staging, camera, previz for the storyboards) start by themselves once the design plan is done.
+  > (only when `start_scene_build` is among your tools) Scene builds (staging, camera, previz for the storyboards) start by themselves once the design plan is done (in an interactive workspace they are created waiting for the user to run them).
 
 ## 6. Scene builds (only when `start_scene_build` is among your tools)
 
@@ -303,16 +303,20 @@ storyboards of its scenes then draw their keyframes from it (`storyboard-scene`,
 without the scene-builder skill has no `start_scene_build` tool: skip this section and say nothing about it.
 
 The SERVER starts the builds when `plan_designs` succeeds (its designs exist - a build links them by key): it makes the
-same `start_scene_build` call as below, so no user message is needed and a headless run does not stop after the plan.
-This section is for checking and repairing; never wait for the user to ask for the builds.
+same `start_scene_build` call as below, so a headless run needs no user message and does not stop after the plan. In an
+interactive workspace the builds are created waiting for the user to run them, and the storyboards of their scenes wait
+for the bundles. This section is for checking and repairing; never ask the user to continue pre-production.
 
-- Preflight: `task_index` shows `plan_designs` with status `success` (`plan_designs` still running -> the builds start
-  by themselves when it ends: do not start them, do not tell the user to ask again). `artifact_index` has `scene_list`
-  (approved), `screenplay`, `character_table`. A `scene_build*` task already exists for every episode -> report its status and
-  stop (calling again creates no second build: an existing one is reported `skipped`, and only re-attaches the gate to
-  storyboards not gated yet).
-- A build is missing although `plan_designs` succeeded (an `error:` from the server's start, or the artifacts were
-  renamed): ONE call, no per-episode calls:
+- Check once `plan_designs` is `success`: `task_index` lists the `scene_build*` tasks (one per episode, or `scene_build`) and,
+  at its end, a notice when the server could NOT start them ("Scene builds were NOT started after the design plan: <reason>")
+  and, in interactive mode, "Scene builds waiting to be released". `plan_designs` still running -> nothing to do yet:
+  do not start the builds, do not tell the user to ask again.
+- Builds exist -> report their status (the "waiting to be released" notice goes to the user: they run them) and stop; calling
+  again creates no second build (an existing one is reported `skipped`, and only re-attaches the gate to storyboards not
+  gated yet).
+- The notice names a cause (unapproved scene list, invalid `Episode` column, missing or ambiguous input artifact): fix the
+  cause (or tell the user what to fix), then make the ONE call below, no per-episode calls. `artifact_index` has
+  `scene_list` (approved), the screenplay and `character_table`.
   `start_scene_build({ story_artifact: "screenplay", scene_list: "scene_list", character_table: "character_table" })`
   (the screenplay is the story the builds read: the plot is no artifact; the scene list scopes each episode's build).
   The server reads the scene list: with an `Episode` column it creates one build per episode (`scene_build_ep<n>`, in
