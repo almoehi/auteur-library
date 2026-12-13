@@ -81,13 +81,14 @@ allowed values, how things are addressed and one complete example. Do not learn 
 7. **Lint and questions** - every edit re-runs the lint of the layers it touches and returns the findings.
    **Errors gate delivery**: fix them with typed edits, never by loosening the source.
 8. **Build** - `build_bundle` renders every shot again and writes the bundle with the stills. It is refused while a
-   blocking question is open, any layer has a lint error or any previz render has an error; read the refusal and
-   fix exactly what it names.
+   blocking question is open, any layer has a lint error or any previz render has an error; read the refusal,
+   fix exactly what it names and call `build_bundle` again. It is the DELIVERY step: `task_complete` is refused
+   until a build has succeeded from the current documents, so `build_bundle` always comes before `task_complete`.
 
-Tools: `read_document`, `write_document`, `edit_document` (ops `set` / `remove` at a path whose array steps
+Tools: `read_document`, `write_document`, `edit_document` (`ops` is a JSON array, never a string; ops `set` / `remove` at a path whose array steps
 address entries by id, e.g. `scenes[id=a].beats[id=b].action`; each op is exactly `{op:"set",path,value}` or `{op:"remove",path}`, never old/new strings; `write_document`'s `document` is the JSON object itself, not a double-encoded string), `rename_id`, `lint_world`, `render_plan`, `layout_report`, `lint_staging`,
 `spatial_report`, `lint_coverage`, `derive_coverage`, `render_previz`, `describe_catalog`, `describe_document`, `raise_question`, `list_questions`,
-`record_answer`, `close_question`, `import_entry_state`, `build_bundle`. Use `edit_document` for small changes; rewrite a whole
+`record_answer`, `close_question`, `import_entry_state`, `build_bundle` (before `task_complete`). Use `edit_document` for small changes; rewrite a whole
 document only when its structure changes.
 
 ### Keep ids stable
