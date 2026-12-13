@@ -6,8 +6,8 @@ description: >
   "get everything ready before we shoot", "start from the plot and create the designs".
   Schedules the chain screenplay -> character table -> scene list -> design planning, so
   characters, outfits, locations and one storyboard per scene end up as design-studio designs;
-  once the designs exist (also on "continue pre-production" / "build the scenes"), starts the
-  scene builds (one per episode) that the storyboards of their scenes wait for.
+  once the design plan is done the server starts the scene builds (one per episode) that the
+  storyboards of their scenes wait for (also on "build the scenes": checks they exist).
   Do NOT invoke for shooting or rendering video clips, creating a single
   character/outfit/location/storyboard design, or editing an existing screenplay, cast list or
   scene list.
@@ -16,15 +16,15 @@ agentType: workspace
 
 # Run Pre-production
 
-Coordinator skill: creates four chained tasks (sections 1-5), then - once their designs exist - the
-scene builds (section 6). It writes no content; workers do. `plan_designs` runs the worker skill
+Coordinator skill: creates four chained tasks (sections 1-5); the scene builds (section 6) follow by
+themselves once the design plan is done. It writes no content; workers do. `plan_designs` runs the worker skill
 `plan-designs`.
 
 Chain: `write_screenplay` -> `character_table` -> `create_scenes` -> `plan_designs`; then `scene_build_ep<n>` (one
-per episode, or one `scene_build`) -> the storyboards of its scenes (section 6).
+per episode, or one `scene_build`; started by the server, no message needed) -> the storyboards of its scenes (section 6).
 
-Called again after the chain exists (the user says "continue pre-production", "build the scenes", or asks again):
-section 1's idempotency report, then section 6 when `plan_designs` is done.
+Called again after the chain exists (the user asks again, or asks about the scene builds): section 1's idempotency
+report, then section 6 when `plan_designs` is done.
 
 ## 1. Preflight
 
@@ -294,7 +294,7 @@ If `plan_designs` ended (or was stopped) with designs of its plan missing, call 
   > Checks: <task id>: <checks from its create_task result>; ... (one entry per created task).
   > Skipped (already existed): task://<id>, ... (only if any).
   > Designs and storyboards appear in the Pre-production tab once plan-designs finishes.
-  > (only when `start_scene_build` is among your tools) Scene builds (staging, camera, previz for the storyboards) start once the design plan is done: ask me to continue pre-production then.
+  > (only when `start_scene_build` is among your tools) Scene builds (staging, camera, previz for the storyboards) start by themselves once the design plan is done (in an interactive workspace they are created waiting for the user to run them).
 
 ## 6. Scene builds (only when `start_scene_build` is among your tools)
 
@@ -302,12 +302,29 @@ A scene build stages and plans the scenes in 3D (a checked scene bundle with pre
 storyboards of its scenes then draw their keyframes from it (`storyboard-scene`, `Previz:` line). A workspace
 without the scene-builder skill has no `start_scene_build` tool: skip this section and say nothing about it.
 
-- Preflight: `task_index` shows `plan_designs` with status `success` (its designs exist - the build links them by key,
-  so it must not start earlier; `plan_designs` still running -> tell the user "scene builds start once the design plan
-  is done - ask me to continue pre-production then" and stop). `artifact_index` has `scene_list` (approved), `screenplay`,
-  `character_table`. A `scene_build*` task already exists for every episode -> report its status and stop (calling again creates
-  no second build: an existing one is reported `skipped`, and only re-attaches the gate to storyboards not gated yet).
-- ONE call, no per-episode calls:
+The SERVER starts the builds when `plan_designs` succeeds (its designs exist - a build links them by key): a moment after
+the task succeeds it makes the same `start_scene_build` call as below, so a headless run needs no user message and does not
+stop after the plan. Until that start has concluded the plan's storyboards are held (they do not start), so none starts
+without its previz gate; a failed read of the scene list is retried a few times first. If the start cannot succeed (an
+unapproved scene list, an invalid `Episode` column, a missing or ambiguous input artifact) the server releases the hold:
+the storyboards then run WITHOUT previz, as in a workspace without the scene-builder skill, and `task_index` says so. In an
+interactive workspace the builds are created waiting for the user to run them, and the storyboards of their scenes wait for
+the bundles. This section is for checking and repairing; never ask the user to continue pre-production.
+
+- Check once `plan_designs` is `success`: `task_index` lists the `scene_build*` tasks (one per episode, or `scene_build`) and,
+  at its end, a notice naming only the parts the server could NOT start ("Scene builds were NOT started after the design
+  plan: ...") and, in interactive mode, "Scene builds waiting to be released". The notice disappears by itself once the
+  named builds exist. No build and no notice right after the plan succeeded -> the start is still running (`task_index`
+  says "still pending"): give it a short while (a lost start is re-scheduled by the server within a few minutes); if no
+  `scene_build*` task has appeared after that, make the ONE call below - it also ends the hold. Never wait indefinitely and
+  never tell the user to ask again. `plan_designs` still running -> nothing to do yet.
+- Builds exist -> report their status (the "waiting to be released" notice goes to the user: they run them) and stop; calling
+  again creates no second build (an existing one is reported `skipped`, and only re-attaches the gate to storyboards not
+  gated yet).
+- The notice names a cause (unapproved scene list, invalid `Episode` column, missing or ambiguous input artifact): fix the
+  cause (or tell the user what to fix), then make the ONE call below, no per-episode calls. Storyboards that already ran
+  without previz because of the failure are not redone; only those not started yet pick up the gate. `artifact_index` has
+  `scene_list` (approved), the screenplay and `character_table`.
   `start_scene_build({ story_artifact: "screenplay", scene_list: "scene_list", character_table: "character_table" })`
   (the screenplay is the story the builds read: the plot is no artifact; the scene list scopes each episode's build).
   The server reads the scene list: with an `Episode` column it creates one build per episode (`scene_build_ep<n>`, in
@@ -332,5 +349,5 @@ without the scene-builder skill has no `start_scene_build` tool: skip this secti
 ## Never
 
 - Read artifacts or run `create_design` / `create_designs_from_plan` yourself, except the repair in 4e.
-- Start scene builds before `plan_designs` is done, or one `start_scene_build` call per episode.
+- Start scene builds before `plan_designs` is done, ask the user to continue pre-production before they start, or make one `start_scene_build` call per episode.
 - Create a task out of order, duplicate an existing one, or paraphrase a worker prompt.
