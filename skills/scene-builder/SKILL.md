@@ -80,6 +80,9 @@ allowed values, how things are addressed and one complete example. Do not learn 
    subject who moves during a `hold`, use `follow`, a shorter window (`from_s` / `to_s`) or a wider size; for a POV
    eye, which cannot move, a longer `lens_mm` or a wider size; when walls, bodies or a catalog view keep the camera
    back, a longer `lens_mm` or another direction / height. Never leave a `lens_mm` that cannot reach the size.
+   The frame's aspect is the production's keyframe frame, set by the workspace (the task description states it);
+   every stored coverage carries it and the lints check at it. Never set or change `aspect`: plan sizes and lenses for
+   that frame - a tall frame holds fewer people side by side and more of a standing body than a wide one.
    Once `lint_coverage` is clean, call `render_previz`: it renders every solved shot as a previz still in the
    sandbox and checks what the camera lints cannot see (see "Previz findings"). Fix its errors BEFORE the build.
 7. **Lint and questions** - every edit re-runs the lint of the layers it touches and returns the findings.
