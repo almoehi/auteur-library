@@ -680,7 +680,8 @@ surface people lean on or lie on is oriented relative to the camera (`across the
     toward the camera (the mouth then leaves the part and the act renders as a different one). A first-person
     version keeps the same rule with the giver's extent `upper body`. A person sitting or kneeling astride another
     person's face is framed in third person from the rider's side (`Stage: <rider> (..., profile left | profile right)`)
-    or from behind (`Visible: <rider> (back)`, `Stage: <rider> (..., away)`), low enough that the contact point is in
+    or - only when the rider's contact point is the buttocks, since `back` does not show the groin - from behind
+    (`Visible: <rider> (back)`, `Stage: <rider> (..., away)`), low enough that the contact point is in
     frame between the two bodies; never with the rider facing the camera, where the rider's own body hides the
     contact (refused at write).
   - The people of an act (everyone in its intimate `Contact:` entries) are NUDE BY DEFAULT in its shots: the
