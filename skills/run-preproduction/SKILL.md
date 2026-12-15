@@ -341,6 +341,9 @@ the bundles. This section is for checking and repairing; never ask the user to c
   start by themselves once its bundle is approved) or - when the user wants the storyboards without that previz - detach a
   storyboard with `modify_task({ task_id: "<storyboard key>", release_artifacts: ["<bundle key>"] })`, naming the bundle `task_index`
   gives. Tell the user which of the two you did; never detach without asking.
+- A bundle is built in the production's keyframe frame. When `task_index` says a bundle's frame no longer matches the
+  production (the workspace's render profile changed after the build), its shots cannot be drawn from: tell the user and
+  offer to re-run the build (`reset_task`); never re-run it unasked - its storyboards re-run with it.
 - A build asks the person questions in the task chat when the source is contradictory; a headless workspace fails the build
   with the question as its reason (the user answers and re-runs it). Never answer a build's question yourself.
 - Reply in at most 3 short lines: the builds created (`task://<id>`), the storyboards that wait for each, anything skipped
