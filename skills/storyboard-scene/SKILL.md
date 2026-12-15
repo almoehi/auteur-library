@@ -493,7 +493,8 @@ surface people lean on or lie on is oriented relative to the camera (`across the
   "kneels between her knees" beside "her knees round his legs".
 - A person partly inside or behind something (a liquid, bedding, a crowd, a counter) is placed by geometry, never by a single depth word: where its edge crosses the body (`<edge> at <body part>`), how far they are from the near edge or the camera (`<n> steps out from <edge>`), and what the frame shows around them (`<thing> fills the lower half`). Without it the keyframe moves the person to the near edge and shows what the line meant to hide.
 - One head direction per person (up / level / down / turned toward <name>), in agreement with the `Expression:` gaze:
-  "eyes on the lens" needs the head up or level, never bowed or turned away.
+  "eyes on the lens" needs the head up or level, never bowed or turned away - except a mouth that stays on a contact point
+  (an oral act, below): there the head stays down at the part and only the eyes are raised.
 
 ### Who is in frame
 
@@ -673,15 +674,24 @@ surface people lean on or lie on is oriented relative to the camera (`across the
   - A mouth on a partner's body (any oral act) shows the giver's face and body as ONE connected figure: the camera
     sees the face from the front or in profile, with the neck and shoulders joined to it in frame - never from above
     onto the crown of a head bowed into a lap (`high angle` + `medium close-up` or tighter of a bowed head comes out
-    as a head cut off from a small, far-off torso). A first-person version keeps the giver's face toward the
-    camera (`eyes on the lens` or a profile), head level or tipped back, the giver's extent `upper body`. A
-    person sitting or kneeling astride another person's face is framed in third person from the rider's back or
-    side, low enough that the contact point is in frame between the two bodies; never from the front at a high
-    angle, where the rider's own body hides the contact.
+    as a head cut off from a small, far-off torso). The giver's mouth stays ON the contact point in every line of
+    the shot (`Action:`, `Pose:`, `Frame:`, `Expression:`): the face is seen in profile at the part, or with the head
+    still down at the part and only the EYES raised to the lens - never the head tipped back, lifted or turned away
+    toward the camera (the mouth then leaves the part and the act renders as a different one). A first-person
+    version keeps the same rule with the giver's extent `upper body`. A person sitting or kneeling astride another
+    person's face is framed in third person from the rider's side (`Stage: <rider> (..., profile left | profile right)`)
+    or from behind (`Visible: <rider> (back)`, `Stage: <rider> (..., away)`), low enough that the contact point is in
+    frame between the two bodies; never with the rider facing the camera, where the rider's own body hides the
+    contact (refused at write).
   - The people of an act (everyone in its intimate `Contact:` entries) are NUDE BY DEFAULT in its shots: the
     renderer drops their outfit unless the shot writes a `Wardrobe:` entry for them. Write one only when the story
     keeps a garment on, and never keep a garment over the contact point (not as `wearing:`, and not as `partly:` -
-    "pulled aside" or "shifted" still renders as worn); a garment there is `removed:`.
+    "pulled aside" or "shifted" still renders as worn); a garment there is `removed:` (refused at write).
+  - A shown act between two or more people pictures at least one of them with head and torso (`back`, `upper body`
+    or `full figure`): when every person of the act is `lower body` / `limbs` / `face`, the image model cannot tell how
+    the bodies are arranged and redraws whole figures without the act (refused at write). A close framing of the
+    joined bodies keeps one person as `back` (head, back, hips and legs from behind) next to the other's
+    `lower body`.
   - A partner <B> who touches the viewer is pictured at least to the `upper body`, <B>'s arm reaching from their shoulder (a dance partner taking the viewer's hand): a lone `limbs` hand entering from the camera side reads as the viewer's own hand and <B> vanishes (R37, refused at write time: a person whose hand, fingers, forearm or arm is in a contact with the viewer - touching the viewer or touched by them - is never `limbs`-only). <B>'s hands reaching DOWN to a lying viewer's torso (a physio's hands on the viewer's chest) need a `medium` frame or wider to be in frame (R35, an advisory note at the write for a tighter one). When a close framing would include a part of the viewer's body that no line states yet (the lap under a partner leaning over them), either state it (`lower body`, `Wardrobe: partly:` for a garment state; under nudity `allowed` also the state of the parts) or compose it out (a face or hands insert) - never leave it open.
   - The viewer's `Visible:` detail states exactly what `Blocking:` / `Pose:` show of them
     (`lower body` for "hands on the viewer's own thighs", `limbs: forearms and hands` when only the
@@ -1057,10 +1067,10 @@ the stored plans of the other shots stay). Keep fixing and calling until it is a
 - [ ] a dialogue / reaction sequence, or any re-framing of a beat from another camera position, is one take of the establishing frame plus `Transition: coverage <shot id>` shots (each with its own `Camera:` + `Angle:`, a shared `Beat:`, `from <t> s` inside the covered take) rather than restating cuts; `Angle:` words and keys follow `Visible:` / `Characters:`
 - [ ] each configuration states a `Line: <keyA> - <keyB>, camera <left|right>` (a new one when people move; a new place resets it) and no cut crosses it except by an `arc` or a neutral on-axis shot; consecutive cuts at one place with the same people differ by an angle or a size step; `Cut on:` names a Motion beat of the previous shot; a configuration of 3+ shots has an establishing frame; a look that leaves frame is answered by the matching cut; a device's picture is `POV: diegetic <device>` with no posture
 - [ ] every `Signal` of every beat is stated in the `Signal:` line of a shot of that beat (carrier overridden only to fit the framing), performed as a `Motion:` beat of the person (not `sound`; the signal's words written literally) and named in that shot's `Audio:` after the scene's atmosphere; a `detail` has an `Insert:` of its part; an acted face / hand signal is framed `medium` or tighter (a detail has no size floor); at most 2 `Insert:` lines per shot, each inside the shot's `Duration:`
-- [ ] an oral act shows the giver's face and body joined (front or profile, never top-down onto a bowed head); a person astride a face is shot from the rider's back or side with the contact in frame; act participants are nude by default - a `Wardrobe:` entry for one of them keeps no garment over the contact point
+- [ ] an oral act shows the giver's face and body joined (profile at the part, or the head down at the part with only the eyes raised - never the head tipped back or lifted, never top-down onto a bowed head); a person astride a face is shot from the rider's side or back (`Stage:` profile / away) with the contact in frame; act participants are nude by default - a `Wardrobe:` entry for one of them keeps no garment over the contact point; at least one person of a shown act is `back`, `upper body` or `full figure`
 - [ ] a shot whose story is two or more people's bodies (embrace, carry, explicit act, group) opens at `medium full` (`full shot` only without an explicit act); tighter details are an `Insert:` or ONE person's `limbs` / `lower body` detail; a person partly inside or behind something is placed by where its edge crosses the body and how far they are from it
 - [ ] every keyframed shot has a `Stage:` line written FIRST from a floor plan (camera spot, each person's spot and facing, surface orientation); `Blocking:` / `Frame:` / `Camera:` / `Expression:` agree with it: a person facing `away` is `back` with no expression, nobody stands in front of a person whose back is against a surface across the background, the camera side matches each profile, people who face each other are turned toward each other's frame side
-- [ ] one nesting relation per pair, the same in `Action:`, `Pose:` and `Stage:`; one head direction per person that agrees with the `Expression:` gaze ("eyes on the lens" needs the head up or level); a `State:` names a body part (`wet hair`, droplets on the shoulders), never "wet skin"
+- [ ] one nesting relation per pair, the same in `Action:`, `Pose:` and `Stage:`; one head direction per person that agrees with the `Expression:` gaze ("eyes on the lens" needs the head up or level, except a mouth kept on a contact point); a `State:` names a body part (`wet hair`, droplets on the shoulders), never "wet skin"
 - [ ] a marking (tattoo, scar) appears in `State:` only where its body area is bare in frame - never "under sleeve" / "covered"
 - [ ] every shot names its `Beat:`; every beat has a shot; every beat's `Contact` is on a shot
 - [ ] with `Timing: beats`: `Action:` is the 0 s state; every shot has `Motion:` beats (no gaps, each at
