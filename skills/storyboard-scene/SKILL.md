@@ -690,8 +690,9 @@ surface people lean on or lie on is oriented relative to the camera (`across the
   - A shown act between two or more people pictures at least one of them with head and torso (`back`, `upper body`
     or `full figure`): when every person of the act is `lower body` / `limbs` / `face`, the image model cannot tell how
     the bodies are arranged and redraws whole figures without the act (refused at write). A close framing of the
-    joined bodies keeps one person as `back` (head, back, hips and legs from behind) next to the other's
-    `lower body`.
+    joined bodies keeps one person as `upper body` / `full figure` at a size that holds it, or as `back` (head, back,
+    buttocks and legs from behind - only when that person's contact point is the buttocks: `back` does not show the
+    groin) next to the other's `lower body`.
   - A partner <B> who touches the viewer is pictured at least to the `upper body`, <B>'s arm reaching from their shoulder (a dance partner taking the viewer's hand): a lone `limbs` hand entering from the camera side reads as the viewer's own hand and <B> vanishes (R37, refused at write time: a person whose hand, fingers, forearm or arm is in a contact with the viewer - touching the viewer or touched by them - is never `limbs`-only). <B>'s hands reaching DOWN to a lying viewer's torso (a physio's hands on the viewer's chest) need a `medium` frame or wider to be in frame (R35, an advisory note at the write for a tighter one). When a close framing would include a part of the viewer's body that no line states yet (the lap under a partner leaning over them), either state it (`lower body`, `Wardrobe: partly:` for a garment state; under nudity `allowed` also the state of the parts) or compose it out (a face or hands insert) - never leave it open.
   - The viewer's `Visible:` detail states exactly what `Blocking:` / `Pose:` show of them
     (`lower body` for "hands on the viewer's own thighs", `limbs: forearms and hands` when only the
