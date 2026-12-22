@@ -67,7 +67,7 @@ you render nothing. Prompt and reference conventions for the entity lines: `work
 
 ## 1 Analyze (read each input once)
 
-- Read every input you need in ONE message with parallel tool calls (the task artifact, `scene_list`, `screenplay`, the scene bundle's `manifest.json` / `shots.json`, each linked design, `lora_index()`); never one input per round. A big file: read only your scene's section (`read_artifact` with `section="<heading of your scene>"`, or `offset` / `limit` for a line range) instead of paging through the whole file. After a restart the earlier tool results are gone: read what you still need again, again in one parallel message, and continue from the saved `shotlist.md`.
+- Read every input you need in ONE message with parallel tool calls (the task artifact, `scene_list`, `screenplay`, the scene bundle's `manifest.json` / `shots.json`, each linked design, `lora_index()`); never one input per round. A big file: read only the part you need instead of paging through the whole file - `read_artifact` with `section="<heading of your scene>"` (add `file="<name>"` when the artifact has several files), `json_path` + `where="<field>=<value>"` for a JSON file, or `offset` / `limit` (a character window; continue at the returned `slice.nextOffset`). After a restart the earlier tool results are gone: read what you still need again, again in one parallel message, and continue from the saved `shotlist.md`.
 - `read_artifact(artifactId="<task id>")`: artifact id, files, `design.json` (`scene`, `notes`,
   `links`: locations (first = default place), characters, outfits; `format` attribute).
 - `scene_list`: the scene row and its Beats (action, Location, Outfits, optional framing / camera move intent,
