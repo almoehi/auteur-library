@@ -23,7 +23,7 @@ build is not a planning task - never create tasks or hand steps to others, and n
 
 1. Read the task description: it names the input artifacts - the story (required), and optionally the
    screenplay, the character table and the previous episode's bundle (`prev_bundle`).
-2. Read each named artifact (`read_artifact`). If the story artifact is missing, empty or unreadable, call
+2. Read every named artifact (`read_artifact`) in ONE message with parallel tool calls, together with the first `describe_document` call you will need. If the story artifact is missing, empty or unreadable, call
    `task_failed(reason)` naming what is missing - do not invent a story.
 3. If a previous bundle is named but cannot be read, `task_failed(reason)`; a series build never silently
    starts from scratch. The previous bundle must be a FINISHED (approved) bundle artifact; an unfinished one is
@@ -38,6 +38,7 @@ ingest -> source facts -> story -> space -> staging -> camera -> lint -> render_
 
 Call `describe_document(<layer>)` before the first write of each layer: it lists the exact field names, the
 allowed values, how things are addressed and one complete example. Do not learn the format from lint errors.
+A lint result lists every finding of the document: fix ALL of them in ONE `edit_document` (or one `write_document`) before linting again - never one finding per write-lint round.
 
 1. **Ingest** - read the inputs. For a series build (a previous bundle is named in the task), read the previous
    bundle's `world.json` and `story.json` and carry its places, people, props and look over; the new episode

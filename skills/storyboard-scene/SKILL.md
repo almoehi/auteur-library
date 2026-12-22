@@ -55,17 +55,19 @@ you render nothing. Prompt and reference conventions for the entity lines: `work
   shot-number order, whatever order they are accepted in, so never reorder it yourself. Let
   `write_shot` do the validating: it checks the shot and refuses with the exact fix, so fix a
   refusal from its message instead of pre-checking every rule in your reasoning (long replies
-  time out). Send at most 3 shots per message; a `continue` sent in the same message as its previous shot is refused when that shot is refused ("previous shot ... is not saved"): fix the previous shot, then send both again. There is NO next turn: a message without tool
+  time out). Send at most 3 shots per message, and EVERY shot whose predecessor is already saved (or sent earlier in the same message) goes in that one message - never one `write_shot` per message; a `continue` sent in the same message as its previous shot is refused when that shot is refused ("previous shot ... is not saved"): fix the previous shot, then send both again. There is NO next turn: a message without tool
   calls ends the run and the draft fails, so never announce "I will continue with the remaining
   shots" — keep sending `write_shot` / `plan_shot` messages until `draft_storyboard()` is accepted.
   Beat coverage and the other
   whole-scene checks run when you call `draft_storyboard`; its refusal names the shots to add,
   fix or plan — send those with `write_shot` / `plan_shot` and call it again (no arguments).
+- When the same rule refuses twice, stop changing the file by hand: re-read the refusal, fix the input it names (the `write_shot` / `plan_shot` text, or the design / scene row it points at), or call `task_failed(reason)` naming the rule. Never loop on `sandbox_edit_file` against a refusal that repeats.
 - `task_complete` is refused until `draft_storyboard` was accepted; never end a drafting turn
   text-only.
 
 ## 1 Analyze (read each input once)
 
+- Read every input you need in ONE message with parallel tool calls (the task artifact, `scene_list`, `screenplay`, the scene bundle's `manifest.json` / `shots.json`, each linked design, `lora_index()`); never one input per round. A big file: read only the part you need instead of paging through the whole file - `read_artifact` with `section="<heading of your scene>"` (add `file="<name>"` when the artifact has several files), `json_path` + `where="<field>=<value>"` for a JSON file, or `offset` / `limit` (a character window; continue at the returned `slice.nextOffset`). After a restart the earlier tool results are gone: read what you still need again, again in one parallel message, and continue from the saved `shotlist.md`.
 - `read_artifact(artifactId="<task id>")`: artifact id, files, `design.json` (`scene`, `notes`,
   `links`: locations (first = default place), characters, outfits; `format` attribute).
 - `scene_list`: the scene row and its Beats (action, Location, Outfits, optional framing / camera move intent,

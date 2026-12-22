@@ -33,7 +33,7 @@ The web studio owns the design (`design.json`, takes, primary, description, LoRA
 
 ## Phase 1 — Preflight
 
-1. `read_artifact(artifactId="<task id>")` -> artifact id, existing files, `design.json` (attributes, `displayName`, `links`, `loras`, `initialDrafts`).
+1. In ONE message with parallel tool calls, `read_artifact(artifactId="<task id>")` together with every other input you need (linked designs' refs, `lora_index()`) -> artifact id, existing files, `design.json` (attributes, `displayName`, `links`, `loras`, `initialDrafts`).
 2. Extract:
    - attributes (character: hair, age, build, wardrobe, mood - NOT `voice`: a character's `voice` is heard, never pictured, so it goes into no prompt, request or check; the finish records the voice sample from it; likewise NOT `anatomy` (a character) or `gear` (an outfit): facts for the shots' acts, never pictured - they go into no prompt, request or check; location: place, space, era, time of day, weather, `inventory` (the place's furniture, props, fixtures and seats - pictured, see the location bullet of Phase 2), and for a set `set`, `set_style`, `connections`);
    - a location with a `set_anchor` link is a SET MEMBER ("Sets" in `plan-designs`): the prompt's "Referenced designs" block carries the anchor's `full_body_shot:` ref (`artifact://<id>/full_body_shot.<ext>`); without that ref (anchor not finished) or without a reference-compose tool, draft with text-to-image from `set_style` + `connections` and say so in the hand-over;
