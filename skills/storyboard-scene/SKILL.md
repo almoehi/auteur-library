@@ -295,6 +295,7 @@ A scene-list beat's `Signal` cell (`<character>: <signal> [@timing] [-> acted | 
 - `Movement:` = the beat's `Camera move` intent when the scene list gives one, otherwise a move ONLY when the shot needs one - a reveal of set the opening frame does not show, following a person who walks, a framing change the take must perform - and no `Movement:` line otherwise: a shot without a move is rendered with a locked-off static camera (the default). Prefer NO move for explicit-act shots and first-person (POV) shots: the act, the bodies and the viewer's frame stay steady. When you do write one, in the canonical grammar of "Camera moves" below; the `from` / `to` frames follow the `Transition:` rule there.
 - `Lens:` (optional, keyframe-relevant): `Lens: <wide|normal|long> [<N>mm][, <deep|shallow> focus][, focus on <thing>]`. Classes: wide <= 28 mm (default 24), normal 35-50 mm (default 35), long >= 85 mm (default 85); an explicit N must fit the class. It sets perspective and depth of field of the keyframe, never movement; leave it out when the scene's look needs nothing special.
 - `Lighting:` (optional, keyframe- and clip-relevant): this shot's light and set state in one short phrase: visible light sources and their state (on / off / dimmed, direction, colour), daylight or weather, screens or fire, and the state of openings and coverings (doors, windows, curtains) where it changes the look. It REPLACES the scene's `Lighting` phrase for this shot and wins over the light shown in the location picture. The scene list's `Lighting` is how the scene ends lit (its main state): write `Lighting:` on every shot before or after a change of that state, and omit it on shots that keep the scene's. Never contradict it in `Action:` / `Frame:`.
+- `Ends:` / `Starts:` (optional, clip-only; a keyframe never reads them). `Ends: settles` (the default when the line is absent) = the last beat finishes and holds; `Ends: sustained` = the last beat is a STEADY action that keeps going in place at its pace through the last frame and leads into the next shot (a repeating cycle of the same action, talk or movement that carries on) - the clip then ends mid-action with no hold. `Starts: from rest` (the default) = the action begins from the keyframe's instant before beat 1; `Starts: under way` = the action is ALREADY moving at its pace in the first frame (the keyframe shows it mid-cycle). `Starts: under way` is only allowed when the shot right before it states `Ends: sustained` (refused at the write otherwise - rule R55; the first shot of a scene cannot start under way). A new camera angle on an ongoing steady action is written `Ends: sustained` on the shot before and `Starts: under way` on the next (cut or coverage): where the workflow can render several shots in one clip they are rendered together, so the action keeps its momentum across the cut.
 - One moment, several framings: a framing size or angle that changes by travel inside the running take is a `continue` (at most 2 in a row, its `Camera:` line states the new framing; front <-> behind, 180°, is no travel the take can hold: a `cut`); a reaction, single, over-the-shoulder or two-shot of the same moment from another camera position is a `coverage` shot with an `Angle:` (see "Coverage"); a plain `cut` is neither. Beats that would look the same as a still are ONE shot - its clip carries them in `Motion:`, never two identical keyframes.
 - A `continue` shot INHERITS the running take's `Wardrobe:` and `State:` (see "Continue shots"): state them only when they change - a garment taken off, put back on or displaced, a state that began or ended (`dry hair` after toweling). The restatement rules R17 / R18 are off under the take grammar; a `cut` that keeps an outfit whose garments the previous shot removed or left partly off, or a person the previous shot gave a `State:`, restates it itself (not checked - the renderer would re-dress the person / draw them as designed). A `partly:` garment is stated wherever the shot's extent shows it — the viewer's own too; where the extent does not show it leave it out, R19 refuses it there.
 - `Transition:` says how THIS shot follows the PREVIOUS one (the cut or continuation INTO this shot) —
@@ -399,23 +400,28 @@ check); they go to the clip prompt verbatim.
   <A> stands IN the water at the ladder, hands on the rail, and the beat "0-2 s pulls up the ladder
   and steps out onto the deck" performs it; the next shot's lines show <A> on the deck, `State: wet hair`.
   Same for "<B> stands up from the chair": the picture lines show <B> seated, not already standing.
-  A first beat that merely continues what the picture lines already show (an ongoing action, a held pose, "chewing", "mid-step") is partway too: start the lines from the state before it, or make the first beat the next change. A person without a first beat is not asked. Write the opening state in words of a still, never as the
+  A first beat that merely continues what the picture lines already show (an ongoing action, a held pose, "chewing", "mid-step") is partway too: start the lines from the state before it, or make the first beat the next change. The one exception is a shot that states `Starts: under way` (see `Ends:` / `Starts:` above): its keyframe shows the steady action mid-cycle and its first beat carries on that action at its pace - `partway` is accepted there, `after` (the action already finished) is still refused. A person without a first beat is not asked. Write the opening state in words of a still, never as the
   motion. This covers the viewer (`viewer:` beats) and anyone seen only by `limbs` too, and `Contact:` /
   `Sex act:` count as picture lines: a beat that ENDS a join or touch starts from it (state the `Contact:`
   and act at the opening frame); a beat that BEGINS one starts without it.
-- **Every shot ENDS on a held state** (rule R33, refused at the write: the server asks the decision model
-  whether each person's LAST beat ends settled or still moving, and - when the camera move ends `ending on` /
-  `to reveal` something - whether that is where a person only arrives after this shot). A video model carries
+- **Every shot ENDS held or sustained, never moving toward the next action** (rule R33, refused at the write: the server asks the decision model
+  whether each person's LAST beat ends `settled` (finished, holding still or a position), `sustained` (a steady action that keeps going
+  in place at its pace through the last frame) or `moving` (still under way toward something), and - when the camera move ends `ending on` /
+  `to reveal` something - whether that is where a person only arrives after this shot). Only `moving` is refused. A video model carries
   any movement still under way at the end on and performs the next action inside this clip (for example a last beat
   "<A> sets the cup down, weight shifting toward the door" with `Movement: slow pull-out,
   ending on the doorway` - the clip walked <A> on through the door, and the next shot's exit played
-  twice). The last beat FINISHES its action and settles: "...<A> sets the cup down and stands
+  twice). A shot whose action is FINISHED settles: "...<A> sets the cup down and stands
   still at the table, back to the viewer". A move toward the next action (shifting toward, reaching
   for, about to, starting to, walking toward) is the FIRST beat of the next shot, also when the next shot
   continues (`Transition: continue` starts from this clip's real last frame). A camera move ends on what the
   frame holds when the last beat ends ("ending on <A> standing at the table"), never on where the next
-  action will happen. The server also adds a final hold segment to every clip brief (from the last beat to
-  the end of the clip nobody moves), so never pad a beat to fill the clip.
+  action will happen. A shot whose action is an ONGOING STEADY action that keeps going into the next shot
+  (a repeating cycle, talk or movement that carries on) is written `Ends: sustained`: its last beat is that action at its pace
+  ("2-6 s keeps trading returns at the same pace"), with NO still-hold beat after it - never add a hold beat only to
+  end a shot. `Ends: settles` (the default) keeps the rule above: the last beat finishes and settles. For a settling shot the server also adds a final hold segment
+  to the clip brief (from the last beat to the end of the clip nobody moves), so never pad a beat to fill the clip;
+  a sustained shot gets no hold segment.
 - Rule R26 (clip rule, refused at the write, never part of the keyframe gate): a `Wardrobe:` or
   `State:` entry that differs between shot k and shot k+1 must be PERFORMED by a `Motion:` beat of shot k
   that names the garment (or state) and where it ends up; shot k+1's `Wardrobe:` / `State:` show the RESULT.
@@ -1086,8 +1092,8 @@ the stored plans of the other shots stay). Keep fixing and calling until it is a
       difference to the next shot is performed by a beat of THIS shot naming the garment and where it
       ends up (R26), this shot's own picture lines show each person at the instant before their
       first beat (R27), and every shot ends on a held state: the last beat finishes the action and
-      settles, a move toward the next action starts the next shot, the camera move ends on what the
-      frame holds at the end, never on where the next action happens (R33)
+      settles (or, for a steady action that keeps going into the next shot, is written `Ends: sustained` with no hold beat), a move toward the next action starts the next shot, the camera move ends on what the
+      frame holds at the end, never on where the next action happens (R33); `Starts: under way` only after a shot that states `Ends: sustained` (R55)
 - [ ] every `POV:` line names a posture; a first-person keyframe shows the viewer's hands / forearms entering from the bottom edge, never their head; a first-person-only run of more than about 15-20 s has a viewpoint change (a third-person angle of the same moment, an insert or a watcher's angle)
 - [ ] the POV owner is only "the viewer" in `Action:` / `Blocking:` / `Pose:` / `Frame:` and the
       prompt (no name, key, placeholder or figure); no prompt copies another shot's people
