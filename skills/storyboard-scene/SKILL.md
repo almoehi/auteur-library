@@ -418,8 +418,9 @@ check); they go to the clip prompt verbatim.
   frame holds when the last beat ends ("ending on <A> standing at the table"), never on where the next
   action will happen. A shot whose action is an ONGOING STEADY action that keeps going into the next shot
   (a repeating cycle, talk or movement that carries on) is written `Ends: sustained`: its last beat is that action at its pace
-  ("2-6 s keeps trading returns at the same pace"), with NO still-hold beat after it - never add a hold beat only to
-  end a shot. `Ends: settles` (the default) keeps the rule above: the last beat finishes and settles. For a settling shot the server also adds a final hold segment
+  ("2-6 s <A> keeps <doing the repeated action> at the same pace"), with NO still-hold beat after it - never add a hold beat only to
+  end a shot. The write cross-checks the two: a last beat the decision model reads as a steady action that keeps going, on a shot WITHOUT
+  `Ends: sustained`, is refused (the clip would get a still end hold that freezes the cycle) - write `Ends: sustained` and drop any hold beat added only to end the shot. `Ends: settles` (the default) keeps the rule above: the last beat finishes and settles. For a settling shot the server also adds a final hold segment
   to the clip brief (from the last beat to the end of the clip nobody moves), so never pad a beat to fill the clip;
   a sustained shot gets no hold segment.
 - Rule R26 (clip rule, refused at the write, never part of the keyframe gate): a `Wardrobe:` or
