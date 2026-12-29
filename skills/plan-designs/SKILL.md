@@ -67,6 +67,7 @@ A SET = the locations of ONE property (a house with its terrace, garden and driv
    - Any unknown slug or look -> `task_failed` naming BOTH sets. Never map names by guesswork.
 4. `read_artifact(artifactId="screenplay")`: use it to confirm the Places `connections` (doors, windows, what lies beyond) and the property's look for `set_style`; never to add characters, places or looks.
 5. Re-run: if your `design_plan.json` already holds entries, `read_artifact` it and keep them (send an entry again with `write_design` only to fix it); `create_designs_from_plan` skips designs that already exist, so there is nothing to inspect first.
+   - After a reset the plan file starts empty, but the designs this task already created remain: your first `write_design` starts from a plan holding them with their stored keys, links, `set` and `set_style` (its result lists these carried-over keys). Plan only what is still missing as new entries; never rename, re-key or re-link a carried-over design. A refused change to one names its stored values: copy them back.
 6. Missing or unparseable input -> `task_failed(reason)` naming it; write nothing.
 
 ## Phase 1 — Plan -> design_plan.json
