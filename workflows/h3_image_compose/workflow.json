@@ -1,0 +1,317 @@
+{
+  "1": {
+    "inputs": {
+      "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "2": {
+    "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "CLIPLoader"
+    }
+  },
+  "3": {
+    "inputs": {
+      "vae_name": "minimax_h3_image_vae_fp16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "4": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "PowerLoraLoaderHeaderWidget": {
+        "type": "PowerLoraLoaderHeaderWidget"
+      },
+      "➕ Add Lora": ""
+    },
+    "class_type": "Power Lora Loader (rgthree)",
+    "_meta": {
+      "title": "Power Lora Loader (rgthree)"
+    }
+  },
+  "image_1": {
+    "inputs": {
+      "image": "image_1.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_2": {
+    "inputs": {
+      "image": "image_2.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_3": {
+    "inputs": {
+      "image": "image_3.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_4": {
+    "inputs": {
+      "image": "image_4.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_5": {
+    "inputs": {
+      "image": "image_5.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_6": {
+    "inputs": {
+      "image": "image_6.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_7": {
+    "inputs": {
+      "image": "image_7.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_8": {
+    "inputs": {
+      "image": "image_8.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "image_9": {
+    "inputs": {
+      "image": "image_9.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "prompt": {
+    "inputs": {
+      "value": ""
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "PrimitiveStringMultiline"
+    }
+  },
+  "wh_width": {
+    "inputs": {
+      "value": 2688
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "PrimitiveInt"
+    }
+  },
+  "wh_height": {
+    "inputs": {
+      "value": 1504
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "PrimitiveInt"
+    }
+  },
+  "size_w": {
+    "inputs": {
+      "expression": "max(256, round(a / 32) * 32)",
+      "values.a": [
+        "wh_width",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "ComfyMathExpression"
+    }
+  },
+  "size_h": {
+    "inputs": {
+      "expression": "max(256, round(a / 32) * 32)",
+      "values.a": [
+        "wh_height",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "ComfyMathExpression"
+    }
+  },
+  "20": {
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "prompt": [
+        "prompt",
+        0
+      ],
+      "width": [
+        "size_w",
+        1
+      ],
+      "height": [
+        "size_h",
+        1
+      ],
+      "images.image_1": [
+        "image_1",
+        0
+      ],
+      "images.image_2": [
+        "image_2",
+        0
+      ],
+      "images.image_3": [
+        "image_3",
+        0
+      ],
+      "images.image_4": [
+        "image_4",
+        0
+      ],
+      "images.image_5": [
+        "image_5",
+        0
+      ],
+      "images.image_6": [
+        "image_6",
+        0
+      ],
+      "images.image_7": [
+        "image_7",
+        0
+      ],
+      "images.image_8": [
+        "image_8",
+        0
+      ],
+      "images.image_9": [
+        "image_9",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3ImageConditioning",
+    "_meta": {
+      "title": "MiniMaxH3ImageConditioning"
+    }
+  },
+  "21": {
+    "inputs": {
+      "conditioning": [
+        "20",
+        0
+      ]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "ConditioningZeroOut"
+    }
+  },
+  "22": {
+    "inputs": {
+      "seed": 0,
+      "steps": 6,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "4",
+        0
+      ],
+      "positive": [
+        "20",
+        0
+      ],
+      "negative": [
+        "21",
+        0
+      ],
+      "latent_image": [
+        "20",
+        1
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "23": {
+    "inputs": {
+      "samples": [
+        "22",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "24": {
+    "inputs": {
+      "filename_prefix": "h3_image_compose",
+      "images": [
+        "23",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "SaveImage"
+    }
+  }
+}

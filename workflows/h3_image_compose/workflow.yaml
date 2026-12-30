@@ -1,0 +1,214 @@
+# ─── Source ───────────────────────────────────────────────────────────────────
+# MiniMax H3 Image (open weights, ComfyUI >= 0.45 native nodes) text-to-image / multi-reference composition, from
+# the official Comfy-Org template image_minimax_h3_image_edit (workflow_templates repo) without its prompt-enhancer
+# branch (a Qwen3.5 caption expander; the caller writes the prompt) and without the 16 MP resize of image_1
+# (the node scales every picture itself; the canvas comes from the width / height ports).
+#   https://huggingface.co/MiniMaxAI/MiniMax-H3-Image   https://huggingface.co/Comfy-Org/MiniMax-H3-Image
+# Spike bundle (knowledgebase/SPIKE_H3_IMAGE_KEYFRAMES.md). h3_image_compose_nsfw is GENERATED from this bundle by
+# derive_nsfw.py - change this bundle and re-run it, never edit the nsfw one by hand.
+#
+# ─── Custom Nodes ─────────────────────────────────────────────────────────────
+# MiniMaxH3ImageConditioning (comfy_extras/nodes_minimax_h3.py, ComfyUI >= 0.46), ConditioningZeroOut, KSampler,
+# VAEDecode, SaveImage, PrimitiveInt, PrimitiveStringMultiline, ComfyMathExpression   built-in ComfyUI
+# Power Lora Loader (rgthree)     https://github.com/rgthree/rgthree-comfy (in serverless-comfy/nodes.lock)
+# Needs a ComfyUI >= 0.46 compute image (comfyVersion 0.46.0): the 0.34 / 0.32 images have no H3 Image node.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: h3_image_compose
+description: >
+  Generates a NEW image (any camera angle or composition) from a text prompt with MiniMax H3 Image,
+  conditioned on up to nine reference pictures - a place, characters, outfits, props. It is not an
+  in-place edit: the image is rendered from an empty latent at the requested width x height and the
+  references only supply identity / outfit / place. With no reference it is plain text-to-image.
+  Use for: NEW compositions of many references (a place plus several people and outfits), a new angle of a
+  referenced place or person, text-to-image.
+  Not for: video.
+url: workflow.json
+workflow_type: ref2i
+model_family: minimaxh3
+gpu_types: [h100, b200]
+render_timeout_sec: 3600  # cold start loads ~21 GB of weights plus the 15.7 GB text encoder; a 4 MP render is ~1 min warm
+ports:
+  inputs:
+    - name: reference_image_1
+      kind: image
+      description: "Optional \"Picture 1\": the anchor of the composition - normally the PLACE (location plate) or the picture whose content leads. Used as a reference only: the output starts from an empty latent of width x height, so its camera and framing are NOT preserved unless the prompt says so."
+      binding: image@image_1
+      reference_role: subject
+      label: "Picture 1"
+      required: false
+    - name: reference_image_2
+      kind: image
+      description: "Optional \"Picture 2\": a character (or outfit) whose identity and look to keep. Reference only: its pose and framing are NOT preserved."
+      binding: image@image_2
+      reference_role: reference
+      label: "Picture 2"
+      required: false
+    - name: reference_image_3
+      kind: image
+      description: "Optional \"Picture 3\": a further reference - another character, an outfit, a prop or a place view."
+      binding: image@image_3
+      reference_role: reference
+      label: "Picture 3"
+      required: false
+    - name: reference_image_4
+      kind: image
+      description: "Optional \"Picture 4\": a further reference - another character, an outfit, a prop or a place view."
+      binding: image@image_4
+      reference_role: reference
+      label: "Picture 4"
+      required: false
+    - name: reference_image_5
+      kind: image
+      description: "Optional \"Picture 5\": a further reference - another character, an outfit, a prop or a place view."
+      binding: image@image_5
+      reference_role: reference
+      label: "Picture 5"
+      required: false
+    - name: reference_image_6
+      kind: image
+      description: "Optional \"Picture 6\": a further reference - another character, an outfit, a prop or a place view."
+      binding: image@image_6
+      reference_role: reference
+      label: "Picture 6"
+      required: false
+    - name: reference_image_7
+      kind: image
+      description: "Optional \"Picture 7\": a further reference - another character, an outfit, a prop or a place view."
+      binding: image@image_7
+      reference_role: reference
+      label: "Picture 7"
+      required: false
+    - name: reference_image_8
+      kind: image
+      description: "Optional \"Picture 8\": a further reference - another character, an outfit, a prop or a place view."
+      binding: image@image_8
+      reference_role: reference
+      label: "Picture 8"
+      required: false
+    - name: reference_image_9
+      kind: image
+      description: "Optional \"Picture 9\": a further reference - another character, an outfit, a prop or a place view."
+      binding: image@image_9
+      reference_role: reference
+      label: "Picture 9"
+      required: false
+  params:
+    - name: prompt_positive
+      kind: string
+      description: "English prompt, ONE continuous paragraph describing the FINAL image (not commands). Refer to the supplied pictures as <Picture 1>..<Picture 9> in port order, counting only the pictures actually supplied (supplied ports 1 and 3 are <Picture 1> and <Picture 2>); define each one before use (\"The woman in <Picture 2> is <Subject 1>.\"). Do not mention a picture that was not supplied. There is no negative prompt."
+      binding: value@prompt
+      required: true
+    - name: width
+      kind: int
+      description: "Output width in pixels (snapped to a multiple of 32). The model is native at about 16 MP (4096x4096); 4 MP (2048x2048) to 20 MP is the useful range, smaller is faster. Default 2688 (16:9 at ~4 MP)."
+      binding: value@wh_width
+      constraints: { min: 256, max: 6144 }
+      required: true
+      default: 2688
+    - name: height
+      kind: int
+      description: "Output height in pixels (snapped to a multiple of 32). Default 1504 (16:9 at ~4 MP)."
+      binding: value@wh_height
+      constraints: { min: 256, max: 6144 }
+      required: true
+      default: 1504
+    - name: steps
+      kind: int
+      description: "Denoising steps. H3 Image is step- and CFG-distilled: 6 is the tuned default."
+      binding: steps@22
+      constraints: { min: 1, max: 30 }
+      required: true
+      default: 6
+    - name: cfg
+      kind: float
+      description: "Guidance scale. The model is CFG-distilled: keep 1.0 (there is no negative prompt; the negative is a zeroed conditioning)."
+      binding: cfg@22
+      constraints: { min: 0, max: 10 }
+      required: false
+      default: 1
+    - name: sampler
+      kind: enum
+      description: "Sampling algorithm. euler is the official one; lcm is a community variant against a mottled skin look."
+      binding: sampler_name@22
+      constraints: { enum: [euler, lcm, res_multistep] }
+      required: false
+      default: euler
+    - name: seed
+      kind: int
+      description: "Random noise seed. Set -1 or omit for a new random seed each run; reuse a seed to reproduce a render or to compare prompts on the same noise."
+      binding: seed@22
+      seed: true
+      required: false
+      default: -1
+  loras:
+    - name: lora_1
+      kind: lora
+      description: "Optional LoRA slot 1 from the workspace catalog (model family minimaxh3, trained for the MiniMax H3 VIDEO model: act, detail, style). Untested on stills: video-only layers are ignored by the loader, motion LoRAs are expected to do nothing useful. Inactive unless a caller selects a LoRA for this port."
+      binding: "4"
+      strength: 0.6
+      required: false
+    - name: lora_2
+      kind: lora
+      description: "Optional LoRA slot 2 from the workspace catalog (model family minimaxh3, trained for the MiniMax H3 VIDEO model: act, detail, style). Untested on stills: video-only layers are ignored by the loader, motion LoRAs are expected to do nothing useful. Inactive unless a caller selects a LoRA for this port."
+      binding: "4"
+      strength: 0.6
+      required: false
+    - name: lora_3
+      kind: lora
+      description: "Optional LoRA slot 3 from the workspace catalog (model family minimaxh3, trained for the MiniMax H3 VIDEO model: act, detail, style). Untested on stills: video-only layers are ignored by the loader, motion LoRAs are expected to do nothing useful. Inactive unless a caller selects a LoRA for this port."
+      binding: "4"
+      strength: 0.6
+      required: false
+    - name: lora_4
+      kind: lora
+      description: "Optional LoRA slot 4 from the workspace catalog (model family minimaxh3, trained for the MiniMax H3 VIDEO model: act, detail, style). Untested on stills: video-only layers are ignored by the loader, motion LoRAs are expected to do nothing useful. Inactive unless a caller selects a LoRA for this port."
+      binding: "4"
+      strength: 0.6
+      required: false
+  outputs:
+    - name: image
+      kind: image
+      description: "The composed image."
+      node_id: "24"
+      role: primary
+context: >
+  Use for: NEW compositions of up to nine references (a place, several people, outfits), a new angle of a referenced place
+  or person, text-to-image. Not for: video.
+
+  Reference-to-image (ref2i): the output starts from an empty latent of width x height; every supplied picture goes through the
+  H3 Image conditioning node both as text-encoder vision input and as reference latent, up to nine here (the model takes sixteen).
+  Camera, framing and composition come from the prompt. All nine ports are optional; an absent one is pruned and the
+  pictures are numbered by the pictures actually supplied, in port order (ports 1 and 3 only: <Picture 1>, <Picture 2>).
+  Prompting (official guide): one continuous English paragraph describing the final state. 1. Define every source:
+  "The <role> in <Picture N> is <Subject K>." (one Subject number per person / place / outfit, every picture cited on its own,
+  never "the references"). 2. The target: "The target image is ..." (medium, camera viewpoint and height, framing), then one
+  relationship per subject ("<Subject K> is fully preserved" for a place; "identity, hair and marks preserved, pose and expression
+  changed" for a person). 3. The changed details: body state, contact, gaze, light direction, shadows, reflections. Finish with
+  "No other people appear. The image contains no text." Roughly 1.5-3k characters for a complex scene; no hype words.
+  Size: native near 16 MP; 4 MP is the cheap setting. Steps 6, cfg 1, euler / simple; no negative prompt.
+  LoRAs: up to four minimaxh3 catalog LoRAs on lora_1..lora_4 (video-trained; untested on stills).
+  Cost: H100, ~21 GB int8 diffusion model + 15.7 GB nvfp4 text encoder; cold start dominated by the weight load.
+
+models:
+  - name: minimax_h3_image_pruned_int8_convrot
+    type: diffusion_models
+    files:
+      - url: https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors
+        filename: minimax_h3_image_pruned_int8_convrot.safetensors
+        sha256: "83eb140f1ff95c068f8a6886e6d3f3d0d4ab2e07bb2fe6d2ef992a51146ee622"
+
+  # The H3 video bundles' text encoder (same Qwen3-VL-32B): already in the shared model cache.
+  - name: qwen3vl_32b_minimax_h3_nvfp4_awq
+    type: clip
+    files:
+      - url: https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
+        filename: qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
+        sha256: "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6"
+
+  - name: minimax_h3_image_vae_fp16
+    type: vae
+    files:
+      - url: https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors
+        filename: minimax_h3_image_vae_fp16.safetensors
+        sha256: "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af"
