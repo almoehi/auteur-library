@@ -2,7 +2,7 @@
  * WorkflowAgent E2E — h3_image_compose_nsfw (MiniMax H3 Image, ref2i: a NEW image from up to nine references)
  *
  * Three 2048x1152 renders on ONE provisioned h100 endpoint (ComfyUI >= 0.46: the harness must run with COMFY_VERSION=0.46.0),
- * submitted together (E2E_ONLY=A|B|C runs just one), seed 4242, neutral prompts:
+ * submitted together (E2E_ONLY=A, or A,B, runs just those), seed 4242, neutral prompts:
  *   A. text-to-image: no reference picture (all nine optional inputs pruned)          -> out_t2i.png
  *   B. edit / compose: reference_image_1 = a location, reference_image_2 = a subject   -> out_two_refs.png
  *   C. gap:           reference_image_1 + reference_image_3 (port 2 absent: the pictures renumber) -> out_gap.png
@@ -97,7 +97,7 @@ const ALL_SCENARIOS: Scenario[] = [
 ];
 
 const ONLY = process.env.E2E_ONLY ?? '';
-const SCENARIOS = ALL_SCENARIOS.filter(sc => !ONLY || sc.label.startsWith(ONLY));
+const SCENARIOS = ALL_SCENARIOS.filter(sc => !ONLY || ONLY.split(',').includes(sc.label[0]));
 
 const COMPUTE = { backend: COMPUTE_BACKEND, gpuType: GPU_TYPE, timeoutSec: TIMEOUT_SEC, maxAttempts: 2 };
 const RENDER_PROFILE = { tier: 'standard', profile: { compute: COMPUTE } };
